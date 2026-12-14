@@ -1,8 +1,8 @@
 // Offline-Speicher.
 // App-Dateien: immer zuerst aus dem Netz (am Server vorbei an jedem Zwischenspeicher), ohne Netz aus dem Speicher.
 // Engine und Modelle: eigener Speicher, der bei App-Updates bleibt (nur DATEN erhöhen, wenn sie sich ändern).
-const C = 'portal-v5', D = 'portal-daten-v1';
-const APP = ['./', 'index.html', 'lib-supabase.js', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
+const C = 'portal-v6', D = 'portal-daten-v1';
+const APP = ['./', 'index.html', 'texte.js', 'i18n.js', 'lib-supabase.js', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
 const DATEN = [];
 const istDaten = p => false;
 self.addEventListener('install', e => e.waitUntil((async () => {

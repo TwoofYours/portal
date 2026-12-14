@@ -9,6 +9,8 @@
 <meta name="apple-mobile-web-app-title" content="Portal">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
+<script src="texte.js"></script>
+<script src="i18n.js"></script>
 <style>
 :root{color-scheme:light dark;
   --bg:light-dark(#faf9f5,#262624);--card:light-dark(#ffffff,#30302e);--sunk:light-dark(#f0eee6,#1f1e1d);
@@ -81,13 +83,14 @@ footer{color:var(--mute);font-size:13px;margin-top:34px}
 <script>
 {
 // ---------- Kacheln: hier ergänzen ----------
+const N_ = s => s; // markiert Texte für die Übersetzungstabelle
 const BASIS = 'https://twoofyours.github.io';
 const KACHELN = [
-  {gruppe:'apps', titel:'Schäden melden', text:'LKW-Schäden fotografieren, markieren und an die Werkstatt senden', url: BASIS + '/truck-damage-check/#schaden', icon:'lkw'},
-  {gruppe:'apps', titel:'Werkstatt', text:'Gemeldete Schäden nach Fahrzeug, Entscheidung und Export für Monday', url: BASIS + '/truck-damage-check/#werkstatt', icon:'werkzeug', rollen:['werkstatt','admin']},
-  {gruppe:'apps', titel:'Document Check', text:'Lieferschein, CMR, Rechnung oder Palettenschein erkennen, Nummer abgleichen, PDF erzeugen', url: BASIS + '/document-check/', icon:'dokument'},
-  {gruppe:'apps', titel:'Trainingsfotos sammeln', text:'Schadensfotos für das Anlernen der Schadenserkennung markieren', url: BASIS + '/truck-damage-check/#sammeln', icon:'kamera', rollen:['admin']},
-  {gruppe:'links', titel:'Monday', text:'Aufgaben und Boards', url: 'https://monday.com', icon:'liste'},
+  {gruppe:'apps', titel:N_('Schäden melden'), text:N_('LKW-Schäden fotografieren, markieren und an die Werkstatt senden'), url: BASIS + '/truck-damage-check/#schaden', icon:'lkw'},
+  {gruppe:'apps', titel:N_('Werkstatt'), text:N_('Gemeldete Schäden nach Fahrzeug, Entscheidung und Export für Monday'), url: BASIS + '/truck-damage-check/#werkstatt', icon:'werkzeug', rollen:['werkstatt','admin']},
+  {gruppe:'apps', titel:N_('Document Check'), text:N_('Lieferschein, CMR, Rechnung oder Palettenschein erkennen, Nummer abgleichen, PDF erzeugen'), url: BASIS + '/document-check/', icon:'dokument'},
+  {gruppe:'apps', titel:N_('Trainingsfotos sammeln'), text:N_('Schadensfotos für das Anlernen der Schadenserkennung markieren'), url: BASIS + '/truck-damage-check/#sammeln', icon:'kamera', rollen:['admin']},
+  {gruppe:'links', titel:N_('Monday'), text:N_('Aufgaben und Boards'), url: 'https://monday.com', icon:'liste'},
 ];
 const ICONS = {
   lkw:'<path d="M3 6h11v10H3zM14 9h4l3 3v4h-7z"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>',
@@ -98,6 +101,8 @@ const ICONS = {
   liste:'<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="5" cy="6" r="1"/><circle cx="5" cy="12" r="1"/><circle cx="5" cy="18" r="1"/>',
 };
 const $ = s => document.querySelector(s);
+const t = window.I18N ? I18N.t : (s, v) => v ? s.replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m) : s;
+if (window.I18N) I18N.knopf($('.konto'));
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const svg = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICONS[n] || ''}</svg>`;
 let user = null, rolle = null, name = '';
@@ -112,7 +117,7 @@ function kachelnZeigen(){
       : `<div class="kachel leer"><span class="ic">${svg(k.icon)}</span><span><b>${esc(k.titel)}</b><small>Link folgt</small></span></div>`).join('');
   }
 }
-function gruss(){ const h = new Date().getHours(); return h < 11 ? 'Guten Morgen' : h < 18 ? 'Guten Tag' : 'Guten Abend'; }
+function gruss(){ const h = new Date().getHours(); return h < 11 ? N_('Guten Morgen') : h < 18 ? N_('Guten Tag') : N_('Guten Abend'); }
 
 // ---------- Anmeldung: gleiche Datenbank und gleiche Sitzung wie die Module ----------
 const sb = window.supabase ? window.supabase.createClient('https://toackwoyfmcmagmbpqxy.supabase.co', 'sb_publishable_kh10_QEsMt8OB14pgsV0mg_REMIVw3m', {auth:{persistSession:true, detectSessionInUrl:true}}) : null;
@@ -121,25 +126,27 @@ async function laden(){
   const { data } = sb ? await sb.auth.getSession() : {data:{}}; user = data && data.session ? data.session.user : null; rolle = null; name = '';
   if (user) { const r = await sb.from('profile').select('name, rolle').eq('id', user.id).maybeSingle();
     rolle = r.data ? r.data.rolle : 'fahrer'; name = r.data && r.data.name && !r.data.name.includes('@') ? r.data.name : nameAusMail(user.email); }
-  $('#gruss').textContent = gruss() + (name ? ', ' + name.split(' ')[0] : '');
+  grussZeigen();
   $('#sub').textContent = user ? 'Alle Werkzeuge an einem Ort.' : 'Alle Werkzeuge an einem Ort. Melden Sie sich an, um Ihre Zahlen und alle Kacheln zu sehen.';
   konto(); kachelnZeigen(); zahlen(); $('#anmeldung').hidden = !!user || !sb;
 }
+function grussZeigen(){ $('#gruss').textContent = t(gruss()) + (name ? ', ' + name.split(' ')[0] : ''); }
+addEventListener('sprachwechsel', () => { grussZeigen(); konto(); });
 function konto(){
   const b = $('#konto-btn'), m = $('#konto-menu');
   if (!user) { b.className = ''; b.textContent = 'Anmelden'; m.hidden = true; b.onclick = () => { const a = $('#anmeldung'); a.scrollIntoView({behavior:'smooth', block:'center'}); $('#a-mail').focus(); }; return; }
   b.className = 'an'; b.innerHTML = `<span class="ini">${esc(name.split(' ').map(t => t[0]).slice(0, 2).join('').toUpperCase() || '?')}</span>`;
   b.setAttribute('aria-label', 'Konto ' + name);
-  m.innerHTML = `<b>${esc(name)}</b><small>${esc(user.email)}</small><small>Rolle: ${esc(rolle === 'werkstatt' ? 'Werkstatt' : rolle === 'admin' ? 'Admin' : 'Fahrer')}</small><button type="button" id="aus">Abmelden</button>`;
+  m.innerHTML = `<b>${esc(name)}</b><small>${esc(user.email)}</small><small>${esc(t('Rolle'))}: ${esc(t(rolle === 'werkstatt' ? 'Werkstatt' : rolle === 'admin' ? 'Admin' : 'Fahrer'))}</small><button type="button" id="aus">Abmelden</button>`;
   b.onclick = e => { e.stopPropagation(); m.hidden = !m.hidden; };
   $('#aus').onclick = async () => { await sb.auth.signOut(); laden(); };
 }
 $('#a-send').onclick = async () => { const email = $('#a-mail').value.trim(); if (!email) { $('#a-mail').focus(); return; }
   $('#a-send').disabled = true; const { error } = await sb.auth.signInWithOtp({email, options:{emailRedirectTo: location.origin + location.pathname}}); $('#a-send').disabled = false;
-  if (error) { $('#a-hint').textContent = 'Fehler: ' + error.message; return; }
+  if (error) { $('#a-hint').textContent = t('Fehler') + ': ' + error.message; return; }
   $('#a-code-row').hidden = false; $('#a-hint').textContent = 'E-Mail ist unterwegs. Bitte den Link darin antippen. Steht ein Code in der E-Mail, können Sie ihn auch hier eingeben.'; };
 $('#a-ok').onclick = async () => { const { error } = await sb.auth.verifyOtp({email: $('#a-mail').value.trim(), token: $('#a-code').value.trim(), type:'email'});
-  if (error) { $('#a-hint').textContent = 'Code ungültig oder abgelaufen: ' + error.message; return; } laden(); };
+  if (error) { $('#a-hint').textContent = t('Code ungültig oder abgelaufen') + ': ' + error.message; return; } laden(); };
 document.addEventListener('click', e => { if (!e.target.closest('.konto')) $('#konto-menu').hidden = true; });
 
 // ---------- Live-Zahlen aus der gemeinsamen Datenbank ----------
