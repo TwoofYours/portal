@@ -91,6 +91,9 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const svg = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICONS[n] || ''}</svg>`;
 let user = null, rolle = null, name = '';
 
+// Eigene Module immer frisch laden: Zeitstempel umgeht jeden Zwischenspeicher, die Module holen sich so stets die neueste Version
+const frisch = u => u.startsWith(BASIS) ? u.replace(/^([^#?]*)(\?[^#]*)?(#.*)?$/, (m, pfad, q, h) => pfad + (q ? q + '&' : '?') + 'v=' + Date.now() + (h || '')) : u;
+document.addEventListener('click', e => { const a = e.target.closest('a[href]'); if (a && a.href.startsWith(BASIS)) a.href = frisch(a.getAttribute('href').replace(/[?&]v=\d+/, '')); }, true);
 function kachelnZeigen(){
   for (const g of ['apps','links']) {
     $('#' + g).innerHTML = KACHELN.filter(k => k.gruppe === g && (!k.rollen || k.rollen.includes(rolle))).map(k => k.url
