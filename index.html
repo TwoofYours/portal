@@ -160,7 +160,17 @@ if (sb) {
   kanal = sb.channel('portal-schaeden').on('postgres_changes', {event:'*', schema:'public', table:'schaeden'}, () => zahlen()).subscribe();
 }
 kachelnZeigen(); laden();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator) {
+  // Neue Version: beim Öffnen und beim Zurückkehren in die App prüfen; ist eine da, einmal neu laden (Anmeldung bleibt erhalten)
+  let hatte = !!navigator.serviceWorker.controller, wartet = false;
+  const neuLaden = () => { if (true) location.reload(); else wartet = true; };
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hatte) neuLaden(); hatte = true; });
+  navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then(reg => {
+    const pruefen = () => { if (wartet) return neuLaden(); if (navigator.onLine) reg.update().catch(() => {}); };
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pruefen(); });
+    addEventListener('online', pruefen); setInterval(pruefen, 5 * 60 * 1000);
+  }).catch(() => {});
+}
 }
 </script>
 </body>
