@@ -36,6 +36,11 @@ main{max-width:880px;margin:0 auto;padding:14px 20px 48px}
 .zahl b{display:block;font-size:28px;font-weight:600;letter-spacing:-.02em;line-height:1.1}
 .zahl span{color:var(--mute);font-size:14px}
 .zahl.rot b{color:var(--bad)}
+[hidden]{display:none!important}
+.anmeldung{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin:0 0 22px;box-shadow:var(--sh)}
+.zeile{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.zeile input{flex:1 1 220px;font:inherit;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.zeile button{font:inherit;font-weight:500;min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.zeile button.pri{background:var(--y);border-color:var(--y);color:#fff}
 h2{font-size:13px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.06em;margin:26px 0 10px}
 .kacheln{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
 .kachel{display:flex;gap:14px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;text-decoration:none;color:inherit;box-shadow:var(--sh);transition:transform .12s,border-color .12s}
@@ -59,6 +64,12 @@ footer{color:var(--mute);font-size:13px;margin-top:34px}
 <main>
   <p class="gruss" id="gruss">Guten Tag</p>
   <p class="sub" id="sub">Alle Werkzeuge an einem Ort.</p>
+  <div class="anmeldung" id="anmeldung" hidden>
+    <b>Anmelden</b><p class="sub" style="margin:2px 0 12px">Ohne Passwort: Sie bekommen einen Anmeldelink per E-Mail. Die Anmeldung gilt für das Portal und alle Module.</p>
+    <div class="zeile"><input id="a-mail" type="email" autocomplete="email" inputmode="email" placeholder="E-Mail-Adresse"><button type="button" class="pri" id="a-send">Anmeldelink senden</button></div>
+    <div class="zeile" id="a-code-row" hidden><input id="a-code" inputmode="numeric" autocomplete="one-time-code" placeholder="Code aus der E-Mail (falls vorhanden)"><button type="button" id="a-ok">Mit Code anmelden</button></div>
+    <p class="sub" id="a-hint" style="margin:8px 0 0;font-size:14px"></p>
+  </div>
   <div class="live" id="live" hidden></div>
 
   <h2>Anwendungen</h2>
@@ -112,17 +123,23 @@ async function laden(){
     rolle = r.data ? r.data.rolle : 'fahrer'; name = r.data && r.data.name && !r.data.name.includes('@') ? r.data.name : nameAusMail(user.email); }
   $('#gruss').textContent = gruss() + (name ? ', ' + name.split(' ')[0] : '');
   $('#sub').textContent = user ? 'Alle Werkzeuge an einem Ort.' : 'Alle Werkzeuge an einem Ort. Melden Sie sich an, um Ihre Zahlen und alle Kacheln zu sehen.';
-  konto(); kachelnZeigen(); zahlen();
+  konto(); kachelnZeigen(); zahlen(); $('#anmeldung').hidden = !!user || !sb;
 }
 function konto(){
   const b = $('#konto-btn'), m = $('#konto-menu');
-  if (!user) { b.className = ''; b.textContent = 'Anmelden'; m.hidden = true; b.onclick = () => { location.href = BASIS + '/truck-damage-check/#schaden'; }; return; }
+  if (!user) { b.className = ''; b.textContent = 'Anmelden'; m.hidden = true; b.onclick = () => { const a = $('#anmeldung'); a.scrollIntoView({behavior:'smooth', block:'center'}); $('#a-mail').focus(); }; return; }
   b.className = 'an'; b.innerHTML = `<span class="ini">${esc(name.split(' ').map(t => t[0]).slice(0, 2).join('').toUpperCase() || '?')}</span>`;
   b.setAttribute('aria-label', 'Konto ' + name);
   m.innerHTML = `<b>${esc(name)}</b><small>${esc(user.email)}</small><small>Rolle: ${esc(rolle === 'werkstatt' ? 'Werkstatt' : rolle === 'admin' ? 'Admin' : 'Fahrer')}</small><button type="button" id="aus">Abmelden</button>`;
   b.onclick = e => { e.stopPropagation(); m.hidden = !m.hidden; };
   $('#aus').onclick = async () => { await sb.auth.signOut(); laden(); };
 }
+$('#a-send').onclick = async () => { const email = $('#a-mail').value.trim(); if (!email) { $('#a-mail').focus(); return; }
+  $('#a-send').disabled = true; const { error } = await sb.auth.signInWithOtp({email, options:{emailRedirectTo: location.origin + location.pathname}}); $('#a-send').disabled = false;
+  if (error) { $('#a-hint').textContent = 'Fehler: ' + error.message; return; }
+  $('#a-code-row').hidden = false; $('#a-hint').textContent = 'E-Mail ist unterwegs. Bitte den Link darin antippen. Steht ein Code in der E-Mail, können Sie ihn auch hier eingeben.'; };
+$('#a-ok').onclick = async () => { const { error } = await sb.auth.verifyOtp({email: $('#a-mail').value.trim(), token: $('#a-code').value.trim(), type:'email'});
+  if (error) { $('#a-hint').textContent = 'Code ungültig oder abgelaufen: ' + error.message; return; } laden(); };
 document.addEventListener('click', e => { if (!e.target.closest('.konto')) $('#konto-menu').hidden = true; });
 
 // ---------- Live-Zahlen aus der gemeinsamen Datenbank ----------
